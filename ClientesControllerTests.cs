@@ -1,91 +1,87 @@
 namespace CitasApi.Tests;
 
-using CitasApi.Application.Controllers;
-using CitasApi.Application.Logic;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using CitasApi.Infrastructure.Database;
 using CitasApi.Domain.Entities;
-using CitasApi.Domain.Exceptions;
-using CitasApi.Domain.Interfaces.Repositories;
-using Microsoft.AspNetCore.Mvc;
-using Moq;
+using System.Net;
 using Xunit;
 
-public class ClientesControllerTests
+public class ClientesControllerTests : BaseIntegrationTest
 {
-    private readonly Mock<IClienteRepository> _clienteRepositoryMock;
-    private readonly ClientesController _controller;
+    public ClientesControllerTests(WebApplicationFactory<Program> factory) : base(factory) { }
 
-    public ClientesControllerTests()
+    private async Task<int> SeedData()
     {
-        _clienteRepositoryMock = new Mock<IClienteRepository>();
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var obtenerClientesUseCase = new ObtenerClientesUseCase(_clienteRepositoryMock.Object);
-        var obtenerClientePorIdUseCase = new ObtenerClientePorIdUseCase(_clienteRepositoryMock.Object);
+        var cliente = new Cliente
+        {
+            Nombre = "Juan Pérez",
+            Email = "juan@test.com",
+            Telefono = "6181234567",
+            CreadoEn = DateTime.UtcNow,
+        };
 
-        _controller = new ClientesController(obtenerClientesUseCase, obtenerClientePorIdUseCase);
+        context.Clientes.Add(cliente);
+        await context.SaveChangesAsync();
+        return cliente.Id; // devuelve el Id generado
     }
-
-    private Cliente CrearClienteMock(int id = 1) => new Cliente
-    {
-        Id = id,
-        Nombre = "Juan Pérez",
-        Email = "juan@test.com",
-        Telefono = "6181234567",
-        CreadoEn = DateTime.UtcNow,
-    };
-
     [Fact]
-    public async Task ObtenerTodos_DebeRetornarOk_CuandoExistenClientes()
+    public async Task GET_Clientes_DebeRetornar401_SinToken()
     {
-        // Arrange
-        var clientes = new List<Cliente> { CrearClienteMock(1), CrearClienteMock(2) };
-        _clienteRepositoryMock.Setup(r => r.ObtenerTodos()).ReturnsAsync(clientes);
+        var response = await _client.GetAsync("/api/clientes");
 
-        // Act
-        var resultado = await _controller.ObtenerTodos();
-
-        // Assert
-        var okResult = Assert.IsType<OkObjectResult>(resultado);
-        Assert.NotNull(okResult.Value);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task ObtenerTodos_DebeRetornarOk_CuandoNoHayClientes()
+    public async Task GET_Clientes_DebeRetornar200_ConTokenValido()
     {
-        // Arrange
-        _clienteRepositoryMock.Setup(r => r.ObtenerTodos())
-            .ReturnsAsync(new List<Cliente>());
+        await SeedData();
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
 
-        // Act
-        var resultado = await _controller.ObtenerTodos();
+        var response = await _client.GetAsync("/api/clientes");
 
-        // Assert
-        var okResult = Assert.IsType<OkObjectResult>(resultado);
-        Assert.NotNull(okResult.Value);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
     }
 
     [Fact]
-    public async Task ObtenerPorId_DebeRetornarOk_CuandoClienteExiste()
+    public async Task GET_Clientes_PorId_DebeRetornar401_SinToken()
     {
-        // Arrange
-        var cliente = CrearClienteMock();
-        _clienteRepositoryMock.Setup(r => r.ObtenerPorId(1)).ReturnsAsync(cliente);
+        var response = await _client.GetAsync("/api/clientes/1");
 
-        // Act
-        var resultado = await _controller.ObtenerPorId(1);
-
-        // Assert
-        var okResult = Assert.IsType<OkObjectResult>(resultado);
-        Assert.NotNull(okResult.Value);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task ObtenerPorId_DebeLanzarExcepcion_CuandoClienteNoExiste()
+    public async Task GET_Clientes_PorId_DebeRetornar404_CuandoNoExiste()
     {
-        // Arrange
-        _clienteRepositoryMock.Setup(r => r.ObtenerPorId(999))
-            .ReturnsAsync((Cliente?)null);
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
 
-        // Act & Assert
-        await Assert.ThrowsAsync<ClienteNoEncontradoException>(() => _controller.ObtenerPorId(999));
+        var response = await _client.GetAsync("/api/clientes/999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task GET_Clientes_PorId_DebeRetornar200_CuandoExiste()
+    {
+        var id = await SeedData();
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var response = await _client.GetAsync($"/api/clientes/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
     }
 }
