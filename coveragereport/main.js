@@ -290,7 +290,7 @@ var assemblies = [
   {
     "name": "citas-api",
     "classes": [
-      { "name": "CitasApi.Application.Controllers.CitasController", "rp": "citas_api_CitasController.html", "cl": 23, "ucl": 10, "cal": 33, "tl": 70, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
+      { "name": "CitasApi.Application.Controllers.CitasController", "rp": "citas_api_CitasController.html", "cl": 33, "ucl": 0, "cal": 33, "tl": 70, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "CitasApi.Application.Controllers.ClientesController", "rp": "citas_api_ClientesController.html", "cl": 15, "ucl": 0, "cal": 15, "tl": 36, "cb": 0, "tb": 0, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "CitasApi.Application.Logic.ActualizarCitaUseCase", "rp": "citas_api_ActualizarCitaUseCase.html", "cl": 36, "ucl": 0, "cal": 36, "tl": 58, "cb": 38, "tb": 38, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },
       { "name": "CitasApi.Application.Logic.CrearCitaUseCase", "rp": "citas_api_CrearCitaUseCase.html", "cl": 43, "ucl": 0, "cal": 43, "tl": 70, "cb": 10, "tb": 10, "cm": 0, "fcm": 0, "tm": 0, "lch": [], "bch": [], "mch": [], "mfch": [], "hc": [], "metrics": { } },

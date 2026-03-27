@@ -18,19 +18,19 @@ public class CitasControllerTests : BaseIntegrationTest
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        context.Clientes.Add(new Cliente
+        var cliente = new Cliente
         {
-            Id = 1,
             Nombre = "Juan Pérez",
             Email = "juan@test.com",
             Telefono = "6181234567",
             CreadoEn = DateTime.UtcNow,
-        });
+        };
+        context.Clientes.Add(cliente);
+        await context.SaveChangesAsync();
 
         context.Citas.Add(new Cita
         {
-            Id = 1,
-            ClienteId = 1,
+            ClienteId = cliente.Id,
             Fecha = new DateTime(2026, 3, 30),
             Hora = TimeSpan.FromHours(9),
             Estado = "pendiente",
@@ -39,6 +39,13 @@ public class CitasControllerTests : BaseIntegrationTest
         });
 
         await context.SaveChangesAsync();
+    }
+    private Task<int> ObtenerPrimerCitaId()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var cita = context.Citas.First();
+        return Task.FromResult(cita.Id);
     }
 
     [Fact]
@@ -135,6 +142,79 @@ public class CitasControllerTests : BaseIntegrationTest
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
 
         var response = await _client.GetAsync("/api/citas/999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task GET_Citas_PorId_DebeRetornar200_CuandoExiste()
+    {
+        await SeedData();
+        var id = await ObtenerPrimerCitaId();
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var response = await _client.GetAsync($"/api/citas/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task PUT_Citas_DebeRetornar200_CuandoDatosValidos()
+    {
+        await SeedData();
+        var id = await ObtenerPrimerCitaId();
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var dto = new ActualizarCitaDto { Estado = "confirmada" };
+        var response = await _client.PutAsJsonAsync($"/api/citas/{id}", dto);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task PUT_Citas_DebeRetornar404_CuandoCitaNoExiste()
+    {
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var dto = new ActualizarCitaDto { Estado = "confirmada" };
+        var response = await _client.PutAsJsonAsync("/api/citas/999", dto);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task DELETE_Citas_DebeRetornar200_CuandoCitaExiste()
+    {
+        await SeedData();
+        var id = await ObtenerPrimerCitaId();
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var response = await _client.DeleteAsync($"/api/citas/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+    }
+
+    [Fact]
+    public async Task DELETE_Citas_DebeRetornar404_CuandoCitaNoExiste()
+    {
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerarTokenValido());
+
+        var response = await _client.DeleteAsync("/api/citas/999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 

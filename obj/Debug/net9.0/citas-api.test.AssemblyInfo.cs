@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("citas-api.test")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bc3411428f9b25de1e569cfe29853651f2cf1000")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ede3ed3ee6a1ad2fba8a23448c7f551ce62a1a3b")]
 [assembly: System.Reflection.AssemblyProductAttribute("citas-api.test")]
 [assembly: System.Reflection.AssemblyTitleAttribute("citas-api.test")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
